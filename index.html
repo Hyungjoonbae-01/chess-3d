@@ -531,7 +531,7 @@ setInterval(()=>{if(!NET)return;for(const r of['w','b'])if(rFrameAt[r]&&Date.now
  if(NET.me==='spec'||!NET.room.sendFrame||!NET.opp)return;const P=seatPanel(NET.me),f=P.querySelector('.face'),v=f.querySelector('video'),x=FC.getContext('2d');
  if(f.classList.contains('oncam')&&v.readyState>=2&&v.videoWidth){const vw=v.videoWidth,vh=v.videoHeight;let sx=0,sw=vw;if(f.classList.contains('half')){sw=vw/2;sx=f.classList.contains('right')?0:vw/2}
   const ar=4/3;let cw=sw,ch=vh,cx=sx,cy=0;if(cw/ch>ar){cw=ch*ar;cx=sx+(sw-cw)/2}else{ch=cw/ar;cy=(vh-ch)/2}
-  x.save();x.translate(192,0);x.scale(-1,1);x.drawImage(v,cx,cy,cw,ch,0,0,192,144);x.restore();NET.room.sendFrame(FC.toDataURL('image/jpeg',.6));sentLive=true}
+  x.drawImage(v,cx,cy,cw,ch,0,0,192,144);NET.room.sendFrame(FC.toDataURL('image/jpeg',.6));sentLive=true}
  else if(f.classList.contains('pic')){if(Date.now()-lastPic>3000){const im=P.querySelector('.photo');if(im.naturalWidth){const k=Math.max(192/im.naturalWidth,144/im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k;x.drawImage(im,(192-w)/2,(144-h)/2,w,h);NET.room.sendFrame(FC.toDataURL('image/jpeg',.7));sentLive=true;lastPic=Date.now()}}}
  else if(sentLive){NET.room.sendFrame('');sentLive=false}},450);
 function rematch(){if(!NET)return;if(NET.me==='spec'){toast('Only the players can start a rematch');return}NET.g++;newGame();netPush();$('#modal').classList.add('hidden');toast('New game started')}
