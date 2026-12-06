@@ -136,7 +136,7 @@ body.flip #pB{bottom:calc(18px + env(safe-area-inset-bottom,0px));left:calc(18px
 </div></div>
 <div id="promo" class="scrim hidden"><div class="card" style="width:auto"><h3>Promote pawn to</h3><div class="pick"></div></div></div>
 <div id="over" class="scrim hidden"><div class="card"><h2></h2><p></p><div class="btns"><button class="btn" id="review">View board</button><button class="btn primary" id="again">New game</button></div></div></div>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 'use strict';
 const $=s=>document.querySelector(s), PI=Math.PI, rnd=(a,b)=>a+Math.random()*(b-a);
@@ -480,22 +480,23 @@ let NET=null;const ROOM=null,SITE='https://hyungjoonbae-01.github.io/chess-3d/',
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),cleanName=x=>typeof x==='string'?x.replace(/[^\p{L}\p{N}\p{P}\p{Zs}\p{So}]/gu,'').trim().slice(0,16):'';
 function modalState(){const inRoom=!!NET;$('#onSetup').hidden=inRoom;$('#onIn').hidden=!inRoom;
  if(inRoom){$('#inCode').textContent=NET.code.toUpperCase();$('#inState').textContent=NET.me==='spec'?'Both seats are taken, so you are watching.':NET.opp?'Playing '+(names[opp(NET.me)]||'your opponent')+' as '+(NET.me==='w'?'White':'Black')+'.':'Waiting for your opponent… share the code above.'}
- const ok=!!window.Peer&&!SANDBOX;$('#create').disabled=$('#joinBtn').disabled=!ok;$('#onNote').className='note'+(ok?'':' err');
+ const ok=!!window.mqtt&&!SANDBOX;$('#create').disabled=$('#joinBtn').disabled=!ok;$('#onNote').className='note'+(ok?'':' err');
  const nt=$('#onNote');nt.textContent='';if(SANDBOX){nt.append('Online rooms only work on the public site. Both players open ');const a=document.createElement('a');a.href=SITE;a.target='_blank';a.rel='noopener';a.textContent='hyungjoonbae-01.github.io/chess-3d';a.style.color='var(--accent)';nt.append(a,' to play together.')}else nt.textContent=ok?'Your friend opens '+SITE.replace('https://','')+' on their computer and enters your room code.':'Online rooms need an internet connection. Connect and reopen the game to play online.'}
-function peerRoom(code,create){return new Promise((res,rej)=>{const id='chess3d-room-'+code;let peer,conns=[],remote={},subs=[],csubs=[],host=null,done=false;
- const me={peer:'',isMe:true,sameTab:true,presence:{}};const notify=()=>subs.forEach(f=>{try{f()}catch(e){}});const list=()=>[me,...Object.values(remote)];
- const send=(c,m)=>{try{if(c&&c.open)c.send(m)}catch(e){}};
- const bcast=()=>{if(create){const l=list().map(p=>({peer:p.peer,presence:p.presence}));conns.forEach(c=>send(c,{t:'all',list:l}))}else send(host,{t:'p',presence:me.presence})};
- const api={peers:list,presence:async p=>{for(const k in p){if(p[k]===null)delete me.presence[k];else me.presence[k]=p[k]}bcast();notify()},onPeers:f=>{subs.push(f);return()=>{}},onConnection:f=>{csubs.push(f);setTimeout(()=>f(true));return()=>{}},leave:async()=>{try{peer.destroy()}catch(e){}}};
- const ok=()=>{if(!done){done=true;res(api)}},bad=c=>{if(!done){done=true;try{peer.destroy()}catch(e){}rej({code:c})}};
- const wire=c=>{c.on('data',d=>{if(!d||typeof d!=='object')return;
-   if(create&&d.t==='p'){remote[c.peer]={peer:c.peer,isMe:false,sameTab:false,presence:d.presence&&typeof d.presence==='object'?d.presence:{}};bcast();notify()}
-   else if(!create&&d.t==='all'&&Array.isArray(d.list)){const n={};for(const x of d.list.slice(0,32)){if(!x||x.peer===me.peer)continue;n[x.peer]={peer:String(x.peer),isMe:false,sameTab:false,presence:x.presence&&typeof x.presence==='object'?x.presence:{}}}remote=n;notify()}});
-  c.on('close',()=>{if(create){conns=conns.filter(x=>x!==c);delete remote[c.peer];bcast();notify()}else{remote={};notify();csubs.forEach(f=>f(false))}})};
- const PO={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}};
- if(create){peer=new Peer(id,PO);peer.on('open',pid=>{me.peer=pid;ok()});peer.on('connection',c=>{conns.push(c);wire(c);c.on('open',bcast)});peer.on('error',e=>bad(e.type==='unavailable-id'?'taken':'net:'+e.type))}
- else{peer=new Peer(PO);peer.on('open',pid=>{me.peer=pid;host=peer.connect(id,{reliable:true});wire(host);host.on('open',()=>{send(host,{t:'p',presence:me.presence});ok()});setTimeout(()=>bad('ice'),15000)});peer.on('error',e=>bad(e.type==='peer-unavailable'?'not_found':'net:'+e.type))}
- setTimeout(()=>bad('net:timeout'),20000)})}
+const BROKER='wss://broker.hivemq.com:8884/mqtt';
+function relayRoom(code,create){return new Promise((res,rej)=>{const base='chess3d-hj/v1/'+code+'/',myId=Math.random().toString(36).slice(2,12);
+ const me={peer:myId,isMe:true,sameTab:true,presence:{}};let remote={},subs=[],csubs=[],done=false,cli;
+ const notify=()=>subs.forEach(f=>{try{f()}catch(e){}}),list=()=>[me,...Object.values(remote)];
+ const pub=()=>{try{cli.publish(base+myId,JSON.stringify(me.presence),{retain:true,qos:1})}catch(e){}};
+ const api={peers:list,presence:async p=>{for(const k in p){if(p[k]===null)delete me.presence[k];else me.presence[k]=p[k]}pub();notify()},onPeers:f=>{subs.push(f);return()=>{}},onConnection:f=>{csubs.push(f);setTimeout(()=>f(cli&&cli.connected));return()=>{}},
+  leave:async()=>{try{cli.publish(base+myId,'',{retain:true,qos:1},()=>cli.end());setTimeout(()=>cli.end(true),1500)}catch(e){}}};
+ const ok=()=>{if(!done){done=true;res(api)}},bad=c=>{if(!done){done=true;try{cli.publish(base+myId,'',{retain:true});cli.end(true)}catch(e){}rej({code:c})}};
+ const seated=()=>Object.values(remote).some(r=>r.presence.r==='w'||r.presence.r==='b');
+ try{cli=mqtt.connect(BROKER,{clientId:'c3_'+myId,clean:true,connectTimeout:9000,reconnectPeriod:2000,keepalive:30,will:{topic:base+myId,payload:'',retain:true,qos:1}})}catch(e){rej({code:'net:client'});return}
+ cli.on('connect',()=>{csubs.forEach(f=>f(true));cli.subscribe(base+'+',{qos:1},err=>{if(err){bad('net:subscribe');return}pub();if(create)ok();else setTimeout(()=>seated()?ok():bad('not_found'),3000)})});
+ cli.on('message',(t,buf)=>{const id=t.slice(base.length);if(!id||id===myId||id.includes('/'))return;const str=buf.toString();if(!str){if(remote[id]){delete remote[id];notify()}return}
+  let p;try{p=JSON.parse(str)}catch(e){return}if(!p||typeof p!=='object'||Array.isArray(p))return;remote[id]={peer:id,isMe:false,sameTab:false,presence:p};notify();if(!create&&seated())ok()});
+ cli.on('offline',()=>csubs.forEach(f=>f(false)));cli.on('error',e=>bad('net:'+((e&&e.message)||'error').slice(0,40)));
+ setTimeout(()=>bad('net:timeout'),14000)})}
 function newCode(){const a='abcdefghjkmnpqrstuvwxyz23456789';let c='';for(let i=0;i<5;i++)c+=a[Math.floor(Math.random()*a.length)];return c}
 function myPeer(){return NET.room.peers().find(p=>p.isMe&&p.sameTab)}
 function others(){return NET.room.peers().filter(p=>!(p.isMe&&p.sameTab))}
@@ -505,9 +506,9 @@ function applySeat(){document.body.classList.toggle('flip',NET&&NET.me==='b');au
  if(NET&&NET.me!=='spec')names[NET.me]=NET.name;setAvatar();updateUI()}
 async function netStart(code,create){
  const btn=create?$('#create'):$('#joinBtn');btn.disabled=true;$('#onNote').className='note';$('#onNote').textContent=create?'Opening room…':'Joining room…';
- let room;try{room=ROOM?await ROOM.join('chess-'+code):await peerRoom(code,create)}catch(e){btn.disabled=false;$('#onNote').className='note err';const c=e&&e.code;
+ let room;try{room=await relayRoom(code,create)}catch(e){btn.disabled=false;$('#onNote').className='note err';const c=e&&e.code;
   if(c==='taken'&&create){netStart(newCode(),true);return}
-  $('#onNote').textContent=c==='not_permitted'?'Rooms are not available for your account here.':c==='not_found'?'No open room has that code. Check the code, and make sure your friend still has the game open.':c==='ice'?'Found the room, but your two networks would not connect directly. Try a different Wi-Fi or a phone hotspot on one side.':'Could not reach the room server ('+String(c||'unknown').replace('net:','')+'). Check your connection and try again.';return}
+  $('#onNote').textContent=c==='not_permitted'?'Rooms are not available for your account here.':c==='not_found'?'No open room has that code. Check the code, and make sure your friend still has the game open.':'Could not reach the room server ('+String(c||'unknown').replace('net:','')+'). Check your connection and try again.';return}
  btn.disabled=false;NET={room,code,me:'spec',g:create?0:-1,opp:false,name:cleanName($('#nMe').value)||'Player',pending:false};
  const pref=create?$('#side .on').dataset.c:'w';
  if(create){limit=+$('#paneOnline .tc .on').dataset.m*60000}
