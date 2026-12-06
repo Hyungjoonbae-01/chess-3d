@@ -20,8 +20,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
 @media (max-width:760px){.panel{width:150px;padding:8px;border-radius:14px}.face{height:84px}.avatar b{width:50px;height:50px;font-size:22px}.cam{font-size:0;padding:4px 8px 4px 20px;max-width:28px}.name{font-size:13px}.clock{font-size:13px}.caps{font-size:13px}#tools button{width:34px;height:34px}.pill{font-size:12px;top:calc(110px + env(safe-area-inset-top,0px))}#toast{top:calc(150px + env(safe-area-inset-top,0px))}.card{width:min(380px,calc(100vw - 32px));padding:20px}}
 .face{position:relative;height:160px;border-radius:14px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#2c3546,#161b24)}
 .face video{position:absolute;top:0;left:0;height:100%;width:100%;object-fit:cover;transform:scaleX(-1);display:none}
-.face.cam video{display:block}.face.cam .avatar,.face.pic .avatar{display:none}
-.photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}.face.pic .photo{display:block}.face.cam .photo{display:none}.avatar{cursor:pointer}.face.pic .photo{cursor:pointer}
+.face.oncam video{display:block}.face.oncam .avatar,.face.pic .avatar,.face.rlive .avatar,.face.rlive .photo,.face.rlive video{display:none}
+.photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}.face.pic .photo{display:block}.face.oncam .photo{display:none}
+.remote{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}.face.rlive .remote{display:block}.panel.theirs .cam{display:none}.panel.theirs .avatar,.panel.theirs .photo{cursor:default}
+.live-tag{position:absolute;left:8px;top:8px;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.5);font-size:10px;font-weight:700;letter-spacing:1px;color:#fff;display:none}.face.rlive .live-tag{display:block}.avatar{cursor:pointer}.face.pic .photo{cursor:pointer}
 .face.half video{width:200%}.face.right video{left:-100%}
 .avatar{position:absolute;inset:0;display:grid;place-items:center}
 .avatar b{width:86px;height:86px;border-radius:50%;display:grid;place-items:center;font-size:38px;font-weight:600}
@@ -87,12 +89,12 @@ body.flip #pB{bottom:calc(18px + env(safe-area-inset-bottom,0px));left:calc(18px
 <div id="toast"></div>
 <div id="chip" hidden><span>ROOM</span><b id="chipCode"></b><span class="st" id="chipSt"><i></i><span>Waiting</span></span><button id="chipCopy">Copy</button></div>
 <div class="panel" id="pB">
- <div class="face"><video autoplay muted playsinline></video><img class="photo" alt=""><div class="avatar" title="Click to add a photo"><b>P</b></div><input type="file" accept="image/*" hidden><select class="cam" title="Camera"></select></div>
+ <div class="face"><video autoplay muted playsinline></video><img class="photo" alt=""><img class="remote" alt=""><span class="live-tag">LIVE</span><div class="avatar" title="Click to add a photo"><b>P</b></div><input type="file" accept="image/*" hidden><select class="cam" title="Camera"></select></div>
  <div class="row"><span class="dot"></span><span class="name" contenteditable="true" spellcheck="false">Player 2</span><span class="clock">--</span></div>
  <div class="caps"></div>
 </div>
 <div class="panel" id="pW">
- <div class="face"><video autoplay muted playsinline></video><img class="photo" alt=""><div class="avatar" title="Click to add a photo"><b>P</b></div><input type="file" accept="image/*" hidden><select class="cam" title="Camera"></select></div>
+ <div class="face"><video autoplay muted playsinline></video><img class="photo" alt=""><img class="remote" alt=""><span class="live-tag">LIVE</span><div class="avatar" title="Click to add a photo"><b>P</b></div><input type="file" accept="image/*" hidden><select class="cam" title="Camera"></select></div>
  <div class="row"><span class="dot"></span><span class="name" contenteditable="true" spellcheck="false">Player 1</span><span class="clock">--</span></div>
  <div class="caps"></div>
 </div>
@@ -285,9 +287,9 @@ function drawMesh(P,g){gl.bindBuffer(gl.ARRAY_BUFFER,g.vb);gl.enableVertexAttrib
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,g.ib);gl.drawElements(gl.TRIANGLES,g.n,gl.UNSIGNED_SHORT,0)}
 /* board texture */
 const BT=(()=>{const N=1024,s=N/9.4,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');
- x.fillStyle='rgba(28,34,45,.96)';x.fillRect(0,0,N,N);
+ x.fillStyle='rgb(28,34,45)';x.fillRect(0,0,N,N);
  const g=x.createLinearGradient(0,0,N,N);g.addColorStop(0,'rgba(255,255,255,.05)');g.addColorStop(1,'rgba(0,0,0,.08)');x.fillStyle=g;x.fillRect(0,0,N,N);
- for(let r=0;r<8;r++)for(let f=0;f<8;f++){x.fillStyle=(f+r)%2===0?'rgba(98,113,136,.82)':'rgba(222,226,232,.84)';x.fillRect(Math.round((f+.7)*s),Math.round((7.7-r)*s),Math.ceil(s),Math.ceil(s))}
+ for(let r=0;r<8;r++)for(let f=0;f<8;f++){x.fillStyle=(f+r)%2===0?'rgb(98,113,136)':'rgb(222,226,232)';x.fillRect(Math.round((f+.7)*s),Math.round((7.7-r)*s),Math.ceil(s),Math.ceil(s))}
  x.strokeStyle='rgba(255,255,255,.18)';x.lineWidth=2;x.strokeRect(.7*s-3,.7*s-3,8*s+6,8*s+6);
  x.fillStyle='rgba(160,172,192,.85)';x.font='600 30px "Segoe UI",sans-serif';x.textAlign='center';x.textBaseline='middle';
  for(let i=0;i<8;i++){const fx=(i+1.2)*s;x.fillText('abcdefgh'[i],fx,9.05*s);x.save();x.translate(fx,.35*s);x.rotate(PI);x.fillText('abcdefgh'[i],0,0);x.restore();
@@ -456,13 +458,13 @@ function camOptions(){for(const P of[PW,PB]){const sel=P.querySelector('.cam'),c
  list.forEach((d,i)=>{const nm=(d.label||'Camera '+(i+1)).replace(/\s*\(.*\)$/,'').slice(0,22);add(d.deviceId+'|full',nm);add(d.deviceId+'|left',nm+' · left half');add(d.deviceId+'|right',nm+' · right half')});
  sel.value=[...sel.options].some(o=>o.value===cur)?cur:'off'}}
 async function getStream(id){if(streams[id])return streams[id];const s=await navigator.mediaDevices.getUserMedia({video:id?{deviceId:{exact:id},width:640,height:480}:{width:640,height:480},audio:false});streams[id]=s;return s}
-async function setCam(P,val){const face=P.querySelector('.face'),vid=face.querySelector('video');if(val==='photo'){P.querySelector('input[type=file]').click();P.querySelector('.cam').value='off';val='off'}face.classList.remove('cam','half','right');if(val==='off'){vid.srcObject=null;return}
- const[id,mode]=val.split('|');try{const s=await getStream(id);vid.srcObject=s;face.classList.add('cam');if(mode!=='full')face.classList.add('half');if(mode==='right')face.classList.add('right');
+async function setCam(P,val){const face=P.querySelector('.face'),vid=face.querySelector('video');if(val==='photo'){P.querySelector('input[type=file]').click();P.querySelector('.cam').value='off';val='off'}face.classList.remove('oncam','half','right');if(val==='off'){vid.srcObject=null;return}
+ const[id,mode]=val.split('|');try{const s=await getStream(id);vid.srcObject=s;face.classList.add('oncam');if(mode!=='full')face.classList.add('half');if(mode==='right')face.classList.add('right');
   if(!devs.length||!devs[0].label){devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');const real=devs.find(d=>s.getVideoTracks()[0].getSettings().deviceId===d.deviceId);
    const nv=(real?real.deviceId:(devs[0]||{}).deviceId||'')+'|'+mode;if(id===''&&real)streams[real.deviceId]=s;camOptions();P.querySelector('.cam').value=nv}}
  catch(e){P.querySelector('.cam').value='off';toast('Camera unavailable here · click the avatar to add a photo')}}
 function setPhoto(s,P,url){const f=P.querySelector('.face');P.querySelector('.photo').src=url||'';f.classList.toggle('pic',!!url)}
-for(const[s,P]of[['w',PW],['b',PB]]){const inp=P.querySelector('input[type=file]');P.querySelector('.avatar').onclick=P.querySelector('.photo').onclick=()=>inp.click();
+for(const[s,P]of[['w',PW],['b',PB]]){const inp=P.querySelector('input[type=file]');P.querySelector('.avatar').onclick=P.querySelector('.photo').onclick=()=>{if(!P.classList.contains('theirs'))inp.click()};
  inp.onchange=()=>{const f=inp.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=320/Math.max(im.width,im.height);c.width=Math.round(im.width*Math.min(1,k));c.height=Math.round(im.height*Math.min(1,k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);const u=c.toDataURL('image/jpeg',.85);setPhoto(s,P,u);try{localStorage.setItem('chess3d-photo-'+s,u)}catch(e){}URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f);inp.value=''};
  try{const u=localStorage.getItem('chess3d-photo-'+s);if(u)setPhoto(s,P,u)}catch(e){}}
 for(const P of[PW,PB])P.querySelector('.cam').addEventListener('change',e=>setCam(P,e.target.value));
@@ -487,13 +489,14 @@ function relayRoom(code,create){return new Promise((res,rej)=>{const base='chess
  const me={peer:myId,isMe:true,sameTab:true,presence:{}};let remote={},subs=[],csubs=[],done=false,cli;
  const notify=()=>subs.forEach(f=>{try{f()}catch(e){}}),list=()=>[me,...Object.values(remote)];
  const pub=()=>{try{cli.publish(base+myId,JSON.stringify(me.presence),{retain:true,qos:1})}catch(e){}};
- const api={peers:list,presence:async p=>{for(const k in p){if(p[k]===null)delete me.presence[k];else me.presence[k]=p[k]}pub();notify()},onPeers:f=>{subs.push(f);return()=>{}},onConnection:f=>{csubs.push(f);setTimeout(()=>f(cli&&cli.connected));return()=>{}},
+ const fsubs=[];
+ const api={sendFrame:d=>{try{if(cli.connected)cli.publish(base+'cam/'+myId,d,{qos:0})}catch(e){}},onFrame:f=>{fsubs.push(f)},peers:list,presence:async p=>{for(const k in p){if(p[k]===null)delete me.presence[k];else me.presence[k]=p[k]}pub();notify()},onPeers:f=>{subs.push(f);return()=>{}},onConnection:f=>{csubs.push(f);setTimeout(()=>f(cli&&cli.connected));return()=>{}},
   leave:async()=>{try{cli.publish(base+myId,'',{retain:true,qos:1},()=>cli.end());setTimeout(()=>cli.end(true),1500)}catch(e){}}};
  const ok=()=>{if(!done){done=true;res(api)}},bad=c=>{if(!done){done=true;try{cli.publish(base+myId,'',{retain:true});cli.end(true)}catch(e){}rej({code:c})}};
  const seated=()=>Object.values(remote).some(r=>r.presence.r==='w'||r.presence.r==='b');
  try{cli=mqtt.connect(BROKER,{clientId:'c3_'+myId,clean:true,connectTimeout:9000,reconnectPeriod:2000,keepalive:30,will:{topic:base+myId,payload:'',retain:true,qos:1}})}catch(e){rej({code:'net:client'});return}
- cli.on('connect',()=>{csubs.forEach(f=>f(true));cli.subscribe(base+'+',{qos:1},err=>{if(err){bad('net:subscribe');return}pub();if(create)ok();else setTimeout(()=>seated()?ok():bad('not_found'),3000)})});
- cli.on('message',(t,buf)=>{const id=t.slice(base.length);if(!id||id===myId||id.includes('/'))return;const str=buf.toString();if(!str){if(remote[id]){delete remote[id];notify()}return}
+ cli.on('connect',()=>{csubs.forEach(f=>f(true));cli.subscribe([base+'+',base+'cam/+'],{qos:0},err=>{if(err){bad('net:subscribe');return}pub();if(create)ok();else setTimeout(()=>seated()?ok():bad('not_found'),3000)})});
+ cli.on('message',(t,buf)=>{if(t.startsWith(base+'cam/')){const fid=t.slice(base.length+4);if(fid&&fid!==myId&&remote[fid]){const d=buf.toString();fsubs.forEach(f=>{try{f(remote[fid],d)}catch(e){}})}return}const id=t.slice(base.length);if(!id||id===myId||id.includes('/'))return;const str=buf.toString();if(!str){if(remote[id]){delete remote[id];notify()}return}
   let p;try{p=JSON.parse(str)}catch(e){return}if(!p||typeof p!=='object'||Array.isArray(p))return;remote[id]={peer:id,isMe:false,sameTab:false,presence:p};notify();if(!create&&seated())ok()});
  cli.on('offline',()=>csubs.forEach(f=>f(false)));cli.on('error',e=>bad('net:'+((e&&e.message)||'error').slice(0,40)));
  setTimeout(()=>bad('net:timeout'),14000)})}
@@ -502,7 +505,8 @@ function myPeer(){return NET.room.peers().find(p=>p.isMe&&p.sameTab)}
 function others(){return NET.room.peers().filter(p=>!(p.isMe&&p.sameTab))}
 function seatOf(p){const r=p.presence&&p.presence.r;return r==='w'||r==='b'?r:null}
 function netPush(){if(!NET)return;NET.room.presence({r:NET.me,n:names[NET.me]||NET.name,m:mlist.join(' '),g:NET.g,c:Math.round(NET.me==='spec'?0:clock[NET.me]||0),t:limit}).catch(()=>{})}
-function applySeat(){document.body.classList.toggle('flip',NET&&NET.me==='b');autoRot=false;$('#bRot').classList.remove('on');camYawT=NET&&NET.me==='b'?PI:0;
+const seatPanel=r=>r==='w'?PW:PB;
+function applySeat(){for(const r of['w','b']){const P=seatPanel(r);P.classList.toggle('theirs',!!NET&&NET.me!=='spec'&&r!==NET.me);if(!NET||r===NET.me)P.querySelector('.face').classList.remove('rlive')}document.body.classList.toggle('flip',NET&&NET.me==='b');autoRot=false;$('#bRot').classList.remove('on');camYawT=NET&&NET.me==='b'?PI:0;
  if(NET&&NET.me!=='spec')names[NET.me]=NET.name;setAvatar();updateUI()}
 async function netStart(code,create){
  const btn=create?$('#create'):$('#joinBtn');btn.disabled=true;$('#onNote').className='note';$('#onNote').textContent=create?'Opening room…':'Joining room…';
@@ -514,12 +518,22 @@ async function netStart(code,create){
  if(create){limit=+$('#paneOnline .tc .on').dataset.m*60000}
  started=true;ac();$('#modal').classList.add('hidden');
  if(create)newGame();
- room.onPeers(()=>netSync());room.onConnection(c=>{NET&&(NET.conn=c);chip()});
+ room.onPeers(()=>netSync());
+ room.onFrame&&room.onFrame((peer,d)=>{if(!NET)return;const r=seatOf(peer);if(!r||r===NET.me)return;const P=seatPanel(r),f=P.querySelector('.face');
+  if(!d){f.classList.remove('rlive');return}if(d.length>90000||!d.startsWith('data:image/jpeg;base64,'))return;P.querySelector('.remote').src=d;f.classList.add('rlive');rFrameAt[r]=Date.now()});room.onConnection(c=>{NET&&(NET.conn=c);chip()});
  await sleep(create?400:1600);if(!NET)return;
  const taken=others().map(seatOf).filter(Boolean);NET.me=!taken.includes(pref)?pref:!taken.includes(opp(pref))?opp(pref):'spec';
  applySeat();netPush();netSync();SFX.start();
  if(create)toast('Room '+code.toUpperCase()+' is open. Share the code with your friend');}
-function netLeave(){if(!NET)return;try{NET.room.leave()}catch(e){}NET=null;document.body.classList.remove('flip');$('#chip').hidden=true;camYawT=0}
+function netLeave(){if(!NET)return;for(const P of[PW,PB]){P.classList.remove('theirs');P.querySelector('.face').classList.remove('rlive')}try{NET.room.leave()}catch(e){}NET=null;document.body.classList.remove('flip');$('#chip').hidden=true;camYawT=0}
+const rFrameAt={w:0,b:0},FC=document.createElement('canvas');FC.width=192;FC.height=144;let sentLive=false,lastPic=0;
+setInterval(()=>{if(!NET)return;for(const r of['w','b'])if(rFrameAt[r]&&Date.now()-rFrameAt[r]>9000){seatPanel(r).querySelector('.face').classList.remove('rlive');rFrameAt[r]=0}
+ if(NET.me==='spec'||!NET.room.sendFrame||!NET.opp)return;const P=seatPanel(NET.me),f=P.querySelector('.face'),v=f.querySelector('video'),x=FC.getContext('2d');
+ if(f.classList.contains('oncam')&&v.readyState>=2&&v.videoWidth){const vw=v.videoWidth,vh=v.videoHeight;let sx=0,sw=vw;if(f.classList.contains('half')){sw=vw/2;sx=f.classList.contains('right')?0:vw/2}
+  const ar=4/3;let cw=sw,ch=vh,cx=sx,cy=0;if(cw/ch>ar){cw=ch*ar;cx=sx+(sw-cw)/2}else{ch=cw/ar;cy=(vh-ch)/2}
+  x.save();x.translate(192,0);x.scale(-1,1);x.drawImage(v,cx,cy,cw,ch,0,0,192,144);x.restore();NET.room.sendFrame(FC.toDataURL('image/jpeg',.6));sentLive=true}
+ else if(f.classList.contains('pic')){if(Date.now()-lastPic>3000){const im=P.querySelector('.photo');if(im.naturalWidth){const k=Math.max(192/im.naturalWidth,144/im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k;x.drawImage(im,(192-w)/2,(144-h)/2,w,h);NET.room.sendFrame(FC.toDataURL('image/jpeg',.7));sentLive=true;lastPic=Date.now()}}}
+ else if(sentLive){NET.room.sendFrame('');sentLive=false}},450);
 function rematch(){if(!NET)return;if(NET.me==='spec'){toast('Only the players can start a rematch');return}NET.g++;newGame();netPush();$('#modal').classList.add('hidden');toast('New game started')}
 function findMove(u){return legal(S).find(m=>uci(m)===u)}
 function replay(list){S=initState();hist=[];keys=[posKey(S)];mlist=[];last=null;over=null;sel=-1;clearFX();
@@ -611,7 +625,6 @@ function frame(now){const rdt=Math.min(.05,(now-prevT)/1000);let dt=rdt*(window.
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);ovl(0,0,16,-.45,3,[.22,.28,.4,.5]);gl.depthMask(true);gl.disable(gl.BLEND);
  // reflections + board sides
  use(LIT);U(LIT,'uVP',VP);U(LIT,'uCam',EYE);
- for(const v of vis)drawPiece(v,true);for(const o of dying)if(o.v.alpha>.02)drawPiece(o.v,true);
  U(LIT,'uM',model(0,0,0,0,0,1,1,1));U(LIT,'uCol',[.1,.12,.16]);U(LIT,'uShine',40);U(LIT,'uSpec',.3);U(LIT,'uAlpha',1);U(LIT,'uEmi',[0,0,0]);drawMesh(LIT,GEO.side);
  // board top
  useOvl();gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
